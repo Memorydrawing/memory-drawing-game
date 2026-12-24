@@ -1,15 +1,16 @@
 import { WebGLRenderer, Scene, Color, PerspectiveCamera, HemisphereLight, DirectionalLight,
-  Mesh, BoxGeometry, SRGBColorSpace, ACESFilmicToneMapping } from 'three';
+  SRGBColorSpace, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { disposeModel, normalizeModel, neutralMaterial, fitView, loadModel } from './viewport3d_model.js';
+import { disposeModel, fitView, loadModel } from './viewport3d_model.js';
 import { prepareModelFiles, modelFiles, filePath } from './viewport3d_zip.js';
 import { createLightingControls } from './viewport3d_lighting.js';
 import { randomizeModel, applyLens } from './viewport3d_model.js';
 import { bindContourStudySwitch } from './viewport3d_view.js';
 import { createContourRenderer } from './viewport3d_contours.js';
+import { createBuiltinModel, BUILTIN_MODELS } from './library_models.js';
 
 
-function initViewport() {
+export function initViewport({onImport} = {}) {
   const canvas = document.getElementById('modelCanvas');
   const status = document.getElementById('modelStatus');
   const upload = document.getElementById('uploadModelBtn');
@@ -63,7 +64,7 @@ function initViewport() {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
-  let model = normalizeModel(new Mesh(new BoxGeometry(1, 1, 1), neutralMaterial()));
+  let model = createBuiltinModel('cube');
   scene.add(model);
   let pendingFrame = 0;
   let lighting;
@@ -137,7 +138,7 @@ function initViewport() {
     requestRender();
   });
   requestRender();
-  setStatus('Sample cube — upload a model to begin.');
+  setStatus('Cube');
   upload.addEventListener('click', () => input.click());
   reset.addEventListener('click', () => {
     fitView(camera, controls, model);
@@ -153,27 +154,33 @@ function initViewport() {
     fitView(camera, controls, model, true);
     requestRender();
   });
-  async function showModel(file) {
-    upload.disabled = true;
-    archiveSelect.disabled = true;
+  let loadRevision = 0;
+  function replaceModel(next) {
+    const previous = model;
+    model = next;
+    model.traverse(object => { if (object.isLight) object.visible = false; });
+    scene.remove(previous); scene.add(model); disposeModel(previous);
+    fitView(camera, controls, model); requestRender();
+  }
+  function showBuiltin(id) {
+    ++loadRevision;
+    upload.disabled = false; archiveSelect.disabled = false;
+    try {replaceModel(createBuiltinModel(id)); setStatus(BUILTIN_MODELS.find(item => item.id===id).name);}
+    catch(error) {setStatus(error.message,true);}
+  }
+  async function showModel(file, files = preparedFiles) {
+    const revision = ++loadRevision;
+    upload.disabled = true; archiveSelect.disabled = true;
     setStatus('Loading model…');
     try {
-      const result = await loadModel(preparedFiles, file);
-      const previous = model;
-      model = result.model;
-      model.traverse(object => { if (object.isLight) object.visible = false; });
-      scene.remove(previous);
-      scene.add(model);
-      disposeModel(previous);
-      fitView(camera, controls, model);
-      setStatus(result.name.split('/').pop());
-      status.title = result.name;
-      requestRender();
+      const result = await loadModel(files, file);
+      if (revision !== loadRevision) {disposeModel(result.model); return;}
+      replaceModel(result.model);
+      setStatus(result.name.split('/').pop()); status.title = result.name;
     } catch (error) {
-      setStatus('Could not load model. ' + error.message, true);
+      if (revision === loadRevision) setStatus('Could not load model. ' + error.message, true);
     } finally {
-      upload.disabled = false;
-      archiveSelect.disabled = false;
+      if (revision === loadRevision) {upload.disabled = false; archiveSelect.disabled = false;}
     }
   }
   input.addEventListener('change', async () => {
@@ -186,7 +193,10 @@ function initViewport() {
     try {
       preparedFiles = await prepareModelFiles(files);
       const candidates = modelFiles(preparedFiles);
-      if (candidates.length > 1) {
+      if (!candidates.length) throw new Error('No supported model found.');
+      if (onImport) {
+        await onImport(preparedFiles, candidates);
+      } else if (candidates.length > 1) {
         archiveSelect.replaceChildren(new Option('Choose a model…', ''), ...candidates.map((file, index) => new Option(filePath(file), String(index))));
         archiveLabel.hidden = false;
         setStatus('Found ' + candidates.length + ' models. Choose one above.');
@@ -212,7 +222,8 @@ function initViewport() {
     setStatus('Viewport restored.');
     requestRender();
   });
+  return {showBuiltin, showModel, resize};
 }
 
 // This file is bundled to a classic script so the experiment also opens from a local HTML file.
-initViewport();
+if (typeof document !== 'undefined' && document.getElementById('modelCanvas') && !document.getElementById('referenceLibrary')) initViewport();

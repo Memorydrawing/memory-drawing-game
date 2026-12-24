@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {bindContourStudySwitch} from '../viewport3d_view.js';
 test('Contour Study switches layouts without resetting any viewer settings', () => {
-  document.body.innerHTML = readFileSync(new URL('../viewport3d.html', import.meta.url), 'utf8');
+  document.body.innerHTML = readFileSync(new URL('../reference_library.html', import.meta.url), 'utf8');
   const toggle = document.getElementById('contourStudyToggle');
   const lens = document.getElementById('cameraLens'); lens.value = '85';
   const detail = document.getElementById('planeDetail'); detail.value = '72';

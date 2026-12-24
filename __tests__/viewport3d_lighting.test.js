@@ -32,7 +32,7 @@ test('light movement follows the current view axes when the camera is rotated', 
 });
 
 test('thumb drag, pointer cancellation, color, brightness, and reset update the light', () => {
-  document.body.innerHTML = readFileSync(new URL('../viewport3d.html', import.meta.url), 'utf8');
+  document.body.innerHTML = readFileSync(new URL('../reference_library.html', import.meta.url), 'utf8');
   const ball = document.getElementById('lightBall');
   ball.getContext = () => null;
   ball.setPointerCapture = jest.fn();
@@ -75,7 +75,7 @@ test('thumb drag, pointer cancellation, color, brightness, and reset update the 
 });
 
 test('Randomize Lighting changes direction, color, and brightness and updates the controls', () => {
-  document.body.innerHTML = readFileSync(new URL('../viewport3d.html', import.meta.url), 'utf8');
+  document.body.innerHTML = readFileSync(new URL('../reference_library.html', import.meta.url), 'utf8');
   const el = id => document.getElementById(id);
   el('lightBall').getContext = () => null;
   const light = new DirectionalLight();

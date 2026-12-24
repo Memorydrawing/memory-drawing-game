@@ -138,3 +138,7 @@ Run `npm run build:quick-sketch` and `npm run build:3d` after shared source chan
 ### Old Master reference studies (Quick-sketch)
 
 Open Experimental → Quick-sketch, then choose one of the Old Master study categories in the existing reference dropdown. Select your interval length and count as usual. The reference panel uses the original-resolution cropped painting image; studies use the existing drawing tools and visual review rather than a contour accuracy score. The dataset is in `assets/old-masters`.
+
+### Reference Library (Experimental)
+
+Browse Old Master image details by feature, museum or artist; click any image for a full-size view and museum attribution. Choose 3D Models to access the cube, sphere, cylinder, cone and pyramid in the integrated viewport. Upload OBJ, STL, GLB, glTF or ZIP models (select companion files together). Imported models are stored in this browser's IndexedDB when available, not uploaded to a server. The former 3D Viewport link redirects into the model tab.
