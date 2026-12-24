@@ -1,4 +1,8 @@
 (function() {
+  // Begin loading as soon as the drill opens. The score overlay is the single
+  // completion boundary; updateLeaderboard can also be called before it.
+  const historyReady = import('./training_history.js').catch(() => null);
+
 
   function getPlayerName() {
     let name = localStorage.getItem('playerName');
@@ -41,6 +45,10 @@
     const data = JSON.parse(localStorage.getItem(storeKey)) || {};
     const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
 
+    if (!document.querySelector('.leaderboard-overlay') && typeof playerScore === 'number' && key !== 'default') {
+      const record = () => window.trainingHistory?.record(key, {score: playerScore, accuracy, speed});
+      if (window.trainingHistory) record(); else historyReady.then(record);
+    }
     const overlay = document.createElement('div');
     overlay.className = 'leaderboard-overlay';
 
@@ -131,9 +139,10 @@
       retry.addEventListener('click', () => location.reload());
 
       const back = document.createElement('button');
-      back.textContent = 'Back to drills';
+      const fromTraining = new URLSearchParams(window.location.search).get('from') === 'training';
+      back.textContent = fromTraining ? 'Back to training path' : 'Back to drills';
       back.addEventListener('click', () => {
-        window.location.href = 'drills.html';
+        window.location.href = fromTraining ? 'training_path.html' : 'drills.html';
       });
 
       buttons.appendChild(retry);

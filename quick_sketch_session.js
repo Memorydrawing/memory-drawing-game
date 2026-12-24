@@ -12,7 +12,7 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   const gradedInstructions = get('sketchInstructions').textContent, gradedReview = get('sketchReviewInstructions').textContent;
   const dots = get('sketchReferenceDots');
   const drawing = drawingFactory(canvas, get('sketchToolbar'));
-  let clock, source, current, attempts = [], token = 0, paused = false, masterMode = false;
+  let clock, source, current, attempts = [], token = 0, paused = false, masterMode = false, historyKey = null, historySaved = false;
   function setPhase(phase) {
     get('quickSketchSetup').hidden = phase !== 'setup'; get('quickSketchActive').hidden = phase !== 'active'; get('quickSketchReview').hidden = phase !== 'review';
     root.querySelector('main').classList.toggle('quick-sketch-wide', phase !== 'setup');
@@ -34,7 +34,8 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   function record(index, partial) {
     drawing.setEnabled(false);
     const image = drawing.capture(), grade = current.matches ? gradeDrawing(image, current.matches) : null;
-    attempts.push({number: index + 1, name: current.name, partial, accuracy: grade?.accuracy ?? null,
+    const hasInk = image.data.some((value, index) => index % 4 === 3 && value >= 32);
+    attempts.push({number: index + 1, name: current.name, partial, hasInk, accuracy: grade?.accuracy ?? null,
       drawing: snapshot(null, image.data), contourOverlay: snapshot(current.lines, grade ? grade.colored : image.data, true)});
     current = null;
   }
@@ -54,6 +55,13 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
         get('sketchAttemptDialog').showModal();
       }); return button;
     }));
+    // Log a reviewed session, not a mere page visit or an entirely blank attempt.
+    // Photo studies are recorded as practice only; numeric grading is not invented.
+    const drawn = attempts.filter(attempt => attempt.hasInk).length;
+    if (!historySaved && drawn && historyKey) {
+      historySaved = true;
+      root.defaultView?.trainingHistory?.record(historyKey, {studies: drawn, accuracy: masterMode ? null : averageAccuracy(attempts)});
+    }
     get('sketchReviewTitle').focus();
   }
   function fail(error) {drawing.setEnabled(false); get('sketchActiveStatus').textContent = error.message || 'The reference could not be prepared.'; get('sketchPause').disabled = true;}
@@ -61,6 +69,8 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   async function start(session) {
     cancel(); const request = token;
     attempts = []; paused = false; masterMode = session.reference?.startsWith('old-master-') ?? false;
+    historySaved = false;
+    historyKey = masterMode ? 'quick-master' : session.reference === 'basic-forms' ? 'quick-cube' : session.reference === 'vector-studies' ? 'quick-vector' : session.model ? 'quick-model' : null;
     masterImage.hidden = true; masterSource.hidden = true; referenceCanvas.hidden = false;
     get('sketchInstructions').textContent = masterMode ? 'Draw the painting detail in the other viewport. Each interval saves your drawing for visual comparison, without an artificial accuracy score.' : gradedInstructions;
     setPhase('active'); get('activeTitle').focus();

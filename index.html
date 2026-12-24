@@ -5,12 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Artist Trainer</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .training-entry {display:block;max-width:550px;width:calc(100% - 36px);padding:18px 22px;box-sizing:border-box;margin:12px auto 4px;border-radius:12px;background:#263e35;color:#fff;text-align:left;text-decoration:none;box-shadow:0 4px 12px #263e3520}
+    .training-entry strong {display:block;font-size:22px}.training-entry span {font-size:11px;text-transform:uppercase;letter-spacing:.09em;border:1px solid #c0d0b5;padding:3px 6px;border-radius:4px;vertical-align:middle;margin-left:6px}
+    .training-entry small {display:block;margin-top:7px;line-height:1.4;font-size:14px;color:#e4ece2}.practice-label {font-weight:bold;color:#666;margin:22px 0 -20px;font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+  </style>
 </head>
 <body>
   <!-- MENU SCREEN -->
   <div id="menuScreen" class="screen visible menu-screen">
     <h1>Artist Trainer</h1>
     <p>by Sawyer Wall</p>
+    <a href="training_path.html" class="training-entry">
+      <strong>Training Path <span>Preview</span></strong>
+      <small>Follow a guided drawing curriculum, from the first mark to 3D form.</small>
+    </a>
+    <p class="practice-label">Free practice</p>
     <div class="menu-grid menu-grid-three">
       <div class="menu-card">
         <button class="drill-link" data-category="Dexterity">Dexterity</button>

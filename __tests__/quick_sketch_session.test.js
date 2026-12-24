@@ -60,3 +60,13 @@ test('Old Master image is displayed at native resolution with visual review, not
   expect(document.getElementById('sketchAverage').textContent).toContain('Visual review');
   expect(document.getElementById('sketchGradeLegend').hidden).toBe(true);
 });
+
+test('records the reviewed cube session exactly once using its real accuracy', async () => {
+  window.trainingHistory={record:jest.fn()};
+  try {
+    const {session}=setup(); await session.start({time:1,intervals:1,reference:'basic-forms'});
+    jest.advanceTimersByTime(1000); await flush();
+    expect(window.trainingHistory.record).toHaveBeenCalledTimes(1);
+    expect(window.trainingHistory.record).toHaveBeenCalledWith('quick-cube',{studies:1,accuracy:100});
+  } finally {delete window.trainingHistory;}
+});

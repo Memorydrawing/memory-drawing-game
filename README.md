@@ -142,3 +142,35 @@ Open Experimental → Quick-sketch, then choose one of the Old Master study cate
 ### Reference Library (Experimental)
 
 Browse Old Master image details by feature, museum or artist; click any image for a full-size view and museum attribution. Choose 3D Models to access the cube, sphere, cylinder, cone and pyramid in the integrated viewport. Upload OBJ, STL, GLB, glTF or ZIP models (select companion files together). Imported models are stored in this browser's IndexedDB when available, not uploaded to a server. The former 3D Viewport link redirects into the model tab.
+
+## Guided Training Path (first iteration)
+
+Open `training_path.html` from the home menu. Its curriculum is intentionally
+separate from the exercise engine:
+
+- **Reference:** generated 2D targets, vector line studies, the Old Master image
+  collection, and rendered or imported 3D models.
+- **Exercise:** the action requested of the artist (trace, estimate, copy, recall,
+  or sustained observation) and constraints such as time and target tolerance.
+- **Canvas:** the drawing surface and input tools, independent of the reference
+  and exercise. Existing canvases remain in place for this iteration.
+- **Review and progression:** existing graders report results; the path records
+  completed practice under the current local player name. No global skill score
+  is claimed. Old Master studies receive visual review, and Quick-sketch
+  placement accuracy is not completeness.
+
+`training_curriculum.js` is the editable map. A chapter introduces control,
+visual judgment, memory, contour, reference studies, or spatial form.
+Core lessons are suggested sequentially; optional practice is always available.
+A lesson is introduced only after a recorded exercise result or a nonblank
+Quick-sketch session reaches review. Three consecutive recorded drill runs at
+85% or higher are a **provisional consistency benchmark**, not an unlock or a
+measure of overall drawing ability. History is independent of legacy high
+scores, local to the browser/player, and stores up to 100 recent runs per drill.
+
+The next engineering step is to unify the reference provider, exercise
+configuration, canvas and grading interfaces gradually. In particular, add
+direct copy and delayed recall modes that can reuse the same reference; a
+coverage/completeness measure for line grading; and separately calibrated
+accuracy goals for each training task. Do not replace the existing rendering,
+drill scoring or drawing tools just to fit the map.

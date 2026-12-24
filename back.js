@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!btn) return;
 
   const PAGE_CONFIG = {
+    'training_path.html': { label: 'Main Menu', target: 'index.html' },
     'scenarios.html': { label: 'Main Menu', target: 'index.html' },
     'experimental.html': { label: 'Main Menu', target: 'index.html' },
     'tutorial.html': { label: 'Experimental', target: 'experimental.html' },
@@ -110,7 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const page = window.location.pathname.split('/').pop();
-  const cfg = PAGE_CONFIG[page] || { label: 'Main Menu', target: 'index.html' };
+  const fromTraining = new URLSearchParams(window.location.search).get('from') === 'training' && page !== 'training_path.html';
+  const cfg = (fromTraining ? { label: 'Training Path', target: 'training_path.html' } : PAGE_CONFIG[page]) || { label: 'Main Menu', target: 'index.html' };
 
   btn.textContent = `\u2190 ${cfg.label}`;
   btn.addEventListener('click', () => {

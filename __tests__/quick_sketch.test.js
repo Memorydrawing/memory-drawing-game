@@ -78,3 +78,15 @@ test('Old Master feature choice uses the existing timed session', async () => {
   expect(app.getSession()).toMatchObject({reference:'old-master-eyes',time:60,intervals:10});
   expect(get('sketchSessionSummary').textContent).toContain('Pair of eyes');
 });
+
+test('training path presets choose editable settings without starting', async () => {
+  window.history.replaceState({}, '', '/quick_sketch.html?from=training&reference=old-master-all&time=90&intervals=3');
+  try {
+    const guided = initQuickSketch(document,{previewFactory:()=>({show:async()=>{},clear(){},dispose(){}})});
+    await Promise.resolve();
+    expect(get('sketchReference').value).toBe('old-master-all');
+    expect(get('sketchTime').value).toBe('90');
+    expect(get('sketchIntervals').value).toBe('3');
+    expect(guided.getSession()).toBeNull();
+  } finally {window.history.replaceState({}, '', '/');}
+});

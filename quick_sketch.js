@@ -92,6 +92,16 @@ export function initQuickSketch(root = document, {previewFactory = createSketchP
     get('setupStep').removeAttribute('aria-current'); get('activeStep').setAttribute('aria-current', 'step');
     get('activeTitle').focus();
   });
+  // The guided path provides suggested, editable setup values, never auto-starts.
+  const preset = new URLSearchParams(root.defaultView?.location.search || '');
+  if (preset.get('from') === 'training') {
+    const option = preset.get('reference');
+    if (['basic-forms', 'vector-studies', 'old-master-all', 'upload'].includes(option)) reference.value = option;
+    for (const [id, key, max] of [['sketchTime','time',3600], ['sketchIntervals','intervals',1000]]) {
+      const value = Number(preset.get(key));
+      if (Number.isInteger(value) && value >= 1 && value <= max) get(id).value = value;
+    }
+  }
   updateReference();
   return {getSession: () => session, dispose: () => { ++revision; preview?.dispose(); activeSession?.cancel(); }};
 }
