@@ -1,3 +1,4 @@
+import {masterCollection, createMasterDeck, loadMasterImage, containImage} from './old_master_references.js';
 import {WebGLRenderer, Scene, Color, PerspectiveCamera, HemisphereLight, DirectionalLight, Mesh, BoxGeometry, Vector3} from 'three';
 import {loadModel, normalizeModel, neutralMaterial, fitView, randomizeModel, disposeModel} from './viewport3d_model.js';
 import {createContourRenderer} from './viewport3d_contours.js';
@@ -18,6 +19,20 @@ export function pickPlate(plates, previous, random = Math.random) {
 function canvas() {const element = document.createElement('canvas'); element.width = element.height = STUDY_SIZE; return element;}
 function snapshot(source) {const result = canvas(); result.getContext('2d').drawImage(source, 0, 0, STUDY_SIZE, STUDY_SIZE); return result;}
 export async function createSessionReference(session) {
+  const masters = masterCollection(session.reference);
+  if (masters) {
+    const nextPlate = createMasterDeck(masters);
+    return {
+      async next() {
+        const plate = nextPlate(), original = await loadMasterImage(plate);
+        const image = canvas(), ctx = image.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, STUDY_SIZE, STUDY_SIZE);
+        ctx.drawImage(original, ...containImage(original, STUDY_SIZE));
+        return {image, lines: image, points: [], matches: null, imageUrl: original.src,
+          name: plate.artist + ' — ' + plate.title + ' (' + plate.museum + ')', url: plate.url};
+      }, dispose() {}
+    };
+  }
   const plates = session.plates || (session.reference === 'vector-studies' ? VECTOR_STUDIES : null);
   if (plates) {
     let previous;

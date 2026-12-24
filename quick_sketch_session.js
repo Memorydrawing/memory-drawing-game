@@ -8,9 +8,11 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   const get = id => root.getElementById(id);
   const canvas = get('sketchDrawCanvas'), referenceCanvas = get('sketchReferenceCanvas');
   const ctx = referenceCanvas.getContext('2d');
+  const masterImage = get('sketchMasterReference'), masterSource = get('sketchMasterSource');
+  const gradedInstructions = get('sketchInstructions').textContent, gradedReview = get('sketchReviewInstructions').textContent;
   const dots = get('sketchReferenceDots');
   const drawing = drawingFactory(canvas, get('sketchToolbar'));
-  let clock, source, current, attempts = [], token = 0, paused = false;
+  let clock, source, current, attempts = [], token = 0, paused = false, masterMode = false;
   function setPhase(phase) {
     get('quickSketchSetup').hidden = phase !== 'setup'; get('quickSketchActive').hidden = phase !== 'active'; get('quickSketchReview').hidden = phase !== 'review';
     root.querySelector('main').classList.toggle('quick-sketch-wide', phase !== 'setup');
@@ -31,21 +33,23 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   }
   function record(index, partial) {
     drawing.setEnabled(false);
-    const image = drawing.capture(), grade = gradeDrawing(image, current.matches);
-    attempts.push({number: index + 1, name: current.name, partial, accuracy: grade.accuracy,
-      drawing: snapshot(null, image.data), contourOverlay: snapshot(current.lines, grade.colored, true)});
+    const image = drawing.capture(), grade = current.matches ? gradeDrawing(image, current.matches) : null;
+    attempts.push({number: index + 1, name: current.name, partial, accuracy: grade?.accuracy ?? null,
+      drawing: snapshot(null, image.data), contourOverlay: snapshot(current.lines, grade ? grade.colored : image.data, true)});
     current = null;
   }
   function review() {
     ++token;
     drawing.setEnabled(false); source?.dispose(); source = null; setPhase('review');
-    get('sketchAverage').textContent = `Average accuracy: ${averageAccuracy(attempts).toFixed(1)}% · ${attempts.length} ${attempts.length === 1 ? 'attempt' : 'attempts'}`;
+    get('sketchReviewInstructions').textContent = masterMode ? 'Compare your drawing with the painting detail. Tap an attempt to enlarge it; no automatic grade is assigned.' : gradedReview;
+    get('sketchGradeLegend').hidden = masterMode;
+    get('sketchAverage').textContent = masterMode ? `${attempts.length} completed ${attempts.length === 1 ? 'study' : 'studies'} · Visual review` : `Average accuracy: ${averageAccuracy(attempts).toFixed(1)}% · ${attempts.length} ${attempts.length === 1 ? 'attempt' : 'attempts'}`;
     get('sketchAttempts').replaceChildren(...attempts.map(attempt => {
       const button = root.createElement('button'); button.type = 'button'; button.className = 'sketch-attempt';
       const image = root.createElement('img'); image.src = attempt.contourOverlay; image.alt = `Drawing from interval ${attempt.number}`;
-      const caption = root.createElement('span'); caption.textContent = `Attempt ${attempt.number}${attempt.partial ? ' (ended early)' : ''} · ${attempt.accuracy.toFixed(1)}%`;
+      const caption = root.createElement('span'); caption.textContent = `Attempt ${attempt.number}${attempt.partial ? ' (ended early)' : ''} · ${attempt.accuracy === null ? 'Visual review' : attempt.accuracy.toFixed(1) + '%'}`;
       button.append(image, caption); button.addEventListener('click', () => {
-        get('sketchAttemptTitle').textContent = `Attempt ${attempt.number} · ${attempt.accuracy.toFixed(1)}%`;
+        get('sketchAttemptTitle').textContent = `Attempt ${attempt.number} · ${attempt.accuracy === null ? 'Visual review' : attempt.accuracy.toFixed(1) + '%'}`;
         get('sketchAttemptImage').src = attempt.contourOverlay;
         get('sketchAttemptDialog').showModal();
       }); return button;
@@ -56,7 +60,10 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
   function cancel() {++token; clock?.cancel(); clock = null; drawing.setEnabled(false); source?.dispose(); source = null; current = null;}
   async function start(session) {
     cancel(); const request = token;
-    attempts = []; paused = false; setPhase('active'); get('activeTitle').focus();
+    attempts = []; paused = false; masterMode = session.reference?.startsWith('old-master-') ?? false;
+    masterImage.hidden = true; masterSource.hidden = true; referenceCanvas.hidden = false;
+    get('sketchInstructions').textContent = masterMode ? 'Draw the painting detail in the other viewport. Each interval saves your drawing for visual comparison, without an artificial accuracy score.' : gradedInstructions;
+    setPhase('active'); get('activeTitle').focus();
     get('sketchPause').disabled = true; get('sketchPause').textContent = 'Pause';
     get('sketchActiveStatus').textContent = 'Preparing reference…'; get('sketchTimer').textContent = '—';
     get('sketchIntervalTally').textContent = `Interval 1 / ${session.intervals}`;
@@ -69,7 +76,11 @@ export function createQuickSketchSession(root = document, {referenceFactory = cr
         async prepare() {
           drawing.setEnabled(false); drawing.reset(); showReferenceDots(dots); get('sketchActiveStatus').textContent = 'Preparing next reference…';
           const reference = await source.next(); if (request !== token) return;
-          current = reference; showReferenceDots(dots, reference.points); ctx.clearRect(0, 0, STUDY_SIZE, STUDY_SIZE); ctx.drawImage(reference.image, 0, 0);
+          current = reference;
+          masterImage.hidden = !reference.imageUrl; referenceCanvas.hidden = !!reference.imageUrl; masterSource.hidden = !reference.url;
+          if (reference.imageUrl) {masterImage.src = reference.imageUrl; masterImage.alt = reference.name;}
+          if (reference.url) masterSource.href = reference.url;
+          showReferenceDots(dots, reference.points); ctx.clearRect(0, 0, STUDY_SIZE, STUDY_SIZE); ctx.drawImage(reference.image, 0, 0);
           get('sketchActiveStatus').textContent = reference.name;
         }, record,
         tick(seconds, index, count) {

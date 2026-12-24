@@ -47,3 +47,16 @@ test('returning to setup cancels timers and preserves the setup inputs', async (
   expect(session.getAttempts()).toHaveLength(0); expect(document.getElementById('quickSketchSetup').hidden).toBe(false);
   expect(drawing.setEnabled).toHaveBeenLastCalledWith(false);
 });
+
+test('Old Master image is displayed at native resolution with visual review, not a false grade', async () => {
+  const {session, source}=setup();
+  source.next.mockImplementation(async () => ({image: document.createElement('canvas'),lines:document.createElement('canvas'),matches:null,points:[],name:'Museum detail',imageUrl:'assets/old-masters/crops/test.jpg',url:'https://example.org/object'}));
+  await session.start({time:1,intervals:1,reference:'old-master-eyes'});
+  expect(document.getElementById('sketchReferenceCanvas').hidden).toBe(true);
+  expect(document.getElementById('sketchMasterReference').hidden).toBe(false);
+  expect(document.getElementById('sketchMasterSource').href).toBe('https://example.org/object');
+  jest.advanceTimersByTime(1000); await flush();
+  expect(session.getAttempts()[0].accuracy).toBeNull();
+  expect(document.getElementById('sketchAverage').textContent).toContain('Visual review');
+  expect(document.getElementById('sketchGradeLegend').hidden).toBe(true);
+});

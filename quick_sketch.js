@@ -1,3 +1,4 @@
+import {MASTER_OPTIONS, masterCollection} from './old_master_references.js';
 import {createQuickSketchSession} from './quick_sketch_session.js';
 import {createSketchPreview} from './quick_sketch_preview.js';
 import { prepareModelFiles, modelFiles, filePath } from './viewport3d_zip.js';
@@ -17,6 +18,12 @@ export function initQuickSketch(root = document, {previewFactory = createSketchP
     const request = ++revision;
     const entry = selectedEntry();
     const showModel = reference.value === 'basic-forms' || !!entry;
+    const masters = masterCollection(reference.value);
+    if (masters) {
+      get('sketchUpload').hidden = get('sketchPreviewWrap').hidden = true;
+      loading = previewError = false; preview?.clear(); status.dataset.error = 'false'; updateStart();
+      status.textContent = `${masters.length} high-resolution Old Master references. A new detail is chosen each interval; review visually, without an automatic grade.`; return;
+    }
     if (reference.value === 'vector-studies') {
       get('sketchUpload').hidden = get('sketchPreviewWrap').hidden = true;
       loading = previewError = false; preview?.clear(); updateStart();
@@ -78,7 +85,7 @@ export function initQuickSketch(root = document, {previewFactory = createSketchP
     const entry = selectedEntry();
     const model = entry?.model || null;
     session = {time, intervals, reference: reference.value, model, files: entry ? entry.files.slice() : []};
-    get('sketchSessionSummary').textContent = `${time} seconds per pose · ${intervals} intervals · ${model ? filePath(model) : reference.value === 'vector-studies' ? 'Vector studies' : 'Cube'}`;
+    get('sketchSessionSummary').textContent = `${time} seconds per pose · ${intervals} intervals · ${model ? filePath(model) : MASTER_OPTIONS[reference.value] ? 'Old Master: ' + MASTER_OPTIONS[reference.value][0] : reference.value === 'vector-studies' ? 'Vector studies' : 'Cube'}`;
     if (!activeSession) activeSession = sessionFactory(root);
     activeSession.start(session);
     form.hidden = true; get('quickSketchActive').hidden = false;

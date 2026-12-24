@@ -67,3 +67,14 @@ test('adding another model retains prior dropdown entries and companion groups',
   get('sketchReference').value = 'model:1'; get('sketchReference').dispatchEvent(new Event('change')); await Promise.resolve(); submit();
   expect(app.getSession().model).toBe(first); expect(app.getSession().files).toEqual([first]);
 });
+
+test('Old Master feature choice uses the existing timed session', async () => {
+  get('sketchReference').value = 'old-master-eyes';
+  get('sketchReference').dispatchEvent(new Event('change'));
+  await Promise.resolve();
+  expect(get('sketchReferenceStatus').textContent).toContain('66 high-resolution');
+  expect(get('sketchStart').disabled).toBe(false);
+  submit();
+  expect(app.getSession()).toMatchObject({reference:'old-master-eyes',time:60,intervals:10});
+  expect(get('sketchSessionSummary').textContent).toContain('Pair of eyes');
+});

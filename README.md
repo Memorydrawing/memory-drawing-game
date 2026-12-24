@@ -134,3 +134,7 @@ attempt to inspect colored lines over the grading lines. Thumbnails and expanded
 attempts use the identical graded overlay.
 Uploads and attempts stay in memory for the session; reloading clears them.
 Run `npm run build:quick-sketch` and `npm run build:3d` after shared source changes.
+
+### Old Master reference studies (Quick-sketch)
+
+Open Experimental → Quick-sketch, then choose one of the Old Master study categories in the existing reference dropdown. Select your interval length and count as usual. The reference panel uses the original-resolution cropped painting image; studies use the existing drawing tools and visual review rather than a contour accuracy score. The dataset is in `assets/old-masters`.
