@@ -33,12 +33,15 @@ export function createMasterDeck(plates, random = Math.random) {
     return previous = queue.pop();
   };
 }
+export function masterImageURL(ref) {
+  return ref.revision ? ref.path + '?v=' + encodeURIComponent(ref.revision) : ref.path;
+}
 export function loadMasterImage(ref) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error('Reference image could not be loaded. Return to setup and try again.'));
-    image.src = ref.path;
+    image.src = masterImageURL(ref);
   });
 }
 export function containImage(image, size) {

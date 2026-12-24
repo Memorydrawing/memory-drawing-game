@@ -20,7 +20,7 @@ test('images browse all 460, filter by subject and open the original crop and cr
   get('morePhotos').click();expect(get('photoGrid').children.length).toBe(66);
   get('photoGrid').firstChild.click();
   expect(get('photoViewer').showModal).toHaveBeenCalled();
-  expect(get('largePhoto').getAttribute('src')).toMatch(/eyes\.jpg$/);
+  expect(get('largePhoto').getAttribute('src')).toMatch(/eyes\.jpg\?v=2$/);
   expect(get('openPhoto').href).toBe(get('largePhoto').src);
   expect(get('museumRecord').href).toMatch(/^https:\/\//);
   expect(get('previousPhoto').disabled).toBe(true);

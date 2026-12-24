@@ -1,4 +1,5 @@
 import { OLD_MASTER_REFERENCES } from './old_master_catalog.js';
+import { masterImageURL } from './old_master_references.js';
 import { initViewport } from './viewport3d.js';
 import { BUILTIN_MODELS, packModelGroup, unpackModelGroup, openModelStore, modelStoreRequest } from './library_models.js';
 import { modelFiles, filePath } from './viewport3d_zip.js';
@@ -31,7 +32,7 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
     const end=Math.min(shown+pageSize,filtered.length);
     for(let i=shown;i<end;i++){
       const ref=filtered[i],card=root.createElement('button');card.className='library-card';card.type='button';
-      const img=root.createElement('img');img.src=ref.path;img.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;img.loading='lazy';img.decoding='async';
+      const img=root.createElement('img');img.src=masterImageURL(ref);img.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;img.loading='lazy';img.decoding='async';
       const label=root.createElement('span');label.className='library-card-label';label.textContent=FEATURE_NAMES[ref.kind];
       const small=root.createElement('small');small.textContent=ref.artist;label.append(small);
       card.append(img,label);card.addEventListener('click',()=>openPhoto(i,card));frag.append(card);
@@ -42,10 +43,10 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
   function filter() {filtered=filterReferences(items,{feature:feature.value,museum:museum.value,query:search.value});shown=0;grid.replaceChildren();appendPhotos();}
   function showPhoto(index) {
     selected=index;const ref=filtered[index];if(!ref)return;
-    large.src=ref.path;large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;
+    large.src=masterImageURL(ref);large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;
     get('photoTitle').textContent=ref.title;
     get('photoCredit').textContent=`${ref.artist} · ${ref.museum} · ${FEATURE_NAMES[ref.kind]} · ${ref.pixels.join(' × ')} px`;
-    get('openPhoto').href=ref.path;get('museumRecord').href=ref.url;
+    get('openPhoto').href=masterImageURL(ref);get('museumRecord').href=ref.url;
     get('previousPhoto').disabled=index===0;get('nextPhoto').disabled=index===filtered.length-1;
   }
   function openPhoto(i,card) {returnFocus=card;showPhoto(i);dialog.showModal();}
