@@ -26,7 +26,7 @@ When you are done drawing, the original shape is revealed so you can compare.
 
 ## Dependencies
 
-The existing drawing drills use HTML5 and JavaScript. **Experimental → 3D Viewport**
+The existing drawing drills use HTML5 and JavaScript. **References → 3D Models**
 uses a bundled copy of Three.js and needs a browser with WebGL 2 support.
 It opens directly from `viewport3d.html`, with no server or CDN required.
 
@@ -76,7 +76,7 @@ source. See `vendor/README.md` for dependency and license details.
 
 ### Lines view
 
-**Experimental → 3D Viewport → Lines** replaces the shaded model in the same
+**References → 3D Models → Lines** replaces the shaded model in the same
 viewport with black lines on white for the
 visible outer contour and the main light's form-shadow boundary. It shares the
 same model and camera, updating after orbiting, importing, lens changes, random
@@ -102,7 +102,7 @@ produces connected, strengthened black strokes with no gray shader output.
 
 ### Quick-sketch experiment
 
-**Experimental → Quick-sketch** has setup, active, and review phases. Choose
+**Exercises → Quick-sketch** has setup, active, and review phases. Choose
 seconds per pose (1–3600), the number of timed intervals (1–1000), and a reference.
 Cube is the initial model; each uploaded GLB/glTF/OBJ/STL or nested ZIP model gets
 its own dropdown entry, with companion files retained. The small setup preview
@@ -137,15 +137,15 @@ Run `npm run build:quick-sketch` and `npm run build:3d` after shared source chan
 
 ### Old Master reference studies (Quick-sketch)
 
-Open Experimental → Quick-sketch, then choose one of the Old Master study categories in the existing reference dropdown. Select your interval length and count as usual. The reference panel uses the original-resolution cropped painting image; studies use the existing drawing tools and visual review rather than a contour accuracy score. The dataset is in `assets/old-masters`.
+Open Exercises → Quick-sketch, then choose one of the Old Master study categories in the existing reference dropdown. Select your interval length and count as usual. The reference panel uses the original-resolution cropped painting image; studies use the existing drawing tools and visual review rather than a contour accuracy score. The dataset is in `assets/old-masters`.
 
-### Reference Library (Experimental)
+### Reference Library
 
 Browse Old Master image details by feature, museum or artist; click any image for a full-size view and museum attribution. Choose 3D Models to access the cube, sphere, cylinder, cone and pyramid in the integrated viewport. Upload OBJ, STL, GLB, glTF or ZIP models (select companion files together). Imported models are stored in this browser's IndexedDB when available, not uploaded to a server. The former 3D Viewport link redirects into the model tab.
 
-## Guided Training Path (first iteration)
+## Progression (first iteration)
 
-Open `training_path.html` from the home menu. Its curriculum is intentionally
+The home menu contains four options: Exercises (including drills, Quick-sketch, and scenarios), References (image and model libraries), Progression (guided path and practice history), and Canvas (freehand drawing). Open Progression to access `training_path.html`. Its curriculum is intentionally
 separate from the exercise engine:
 
 - **Reference:** generated 2D targets, vector line studies, the Old Master image

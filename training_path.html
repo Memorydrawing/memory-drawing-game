@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Training Path · Artist Trainer</title>
-  <link rel="stylesheet" href="training_path.css?v=1">
+  <title>Progression · Artist Trainer</title>
+  <link rel="stylesheet" href="training_path.css?v=2">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="index.html">Artist Trainer <small>by Sawyer Wall</small></a><nav aria-label="Trainer navigation"><a aria-current="page" href="training_path.html">Path</a><a href="drills.html">Exercises</a><a href="reference_library.html">References</a><a href="drawing_canvas.html">Canvas</a><a href="#progress">Progress</a></nav></header>
+<header class="topbar"><a class="brand" href="index.html">← Main Menu</a></header>
 <main class="page">
   <section class="hero">
-    <div><p class="eyebrow">Guided curriculum · Preview 01</p><h1>Learn to see.<br>Learn to draw.</h1><p>Start with the smallest measurable skills and build toward drawing any form in front of you. The goal is better judgment and better execution, not a single high score.</p></div>
+    <div><h1>Progression</h1><p>Track your practice and choose the next exercise.</p></div>
     <aside class="next"><p class="eyebrow" id="nextChapter">Your next lesson</p><h2 id="nextTitle">Place the point</h2><p id="nextInstruction">Start with accuracy and control.</p><a class="primary" id="nextLink" href="dexterity_point_drill_large.html?from=training">Begin practice →</a><p class="hint">Follow the path or choose any chapter.</p></aside>
   </section>
   <section id="progress" class="progress-panel" aria-labelledby="progressTitle">
@@ -18,13 +18,7 @@
     <div class="stats"><div><strong id="introduced">0</strong><span>Lessons introduced</span></div><div><strong id="runCount">0</strong><span>Practice runs</span></div><div><strong id="consistent">0</strong><span>Consistent drills</span></div></div>
   </section>
   <section aria-labelledby="mapTitle" class="map"><header class="section-heading"><div><p class="eyebrow">The skill map</p><h2 id="mapTitle">Six chapters</h2></div><p>Nothing is locked. Aim for repeatable accuracy before going faster.</p></header><div id="chapters"></div></section>
-  <section class="method"><p class="eyebrow">How the pieces fit</p><h2>One training loop, four parts.</h2><div class="loop">
-    <article><span>01</span><h3>Reference</h3><p>A generated point or shape, painting detail, or a 3D model. The reference is the subject, independent of the task.</p><a href="reference_library.html">Browse references →</a></article>
-    <article><span>02</span><h3>Exercise</h3><p>Trace, copy, estimate, or recall. Change the constraints without changing the reference itself.</p><a href="drills.html">Free practice →</a></article>
-    <article><span>03</span><h3>Canvas</h3><p>Use a stylus or pointer to make marks. Tools belong to the drawing surface, not the curriculum.</p><a href="drawing_canvas.html">Open canvas →</a></article>
-    <article><span>04</span><h3>Review</h3><p>Compare to the reference, record exercise-specific feedback, and revisit the skill that needs work.</p><a href="#progress">View progress →</a></article>
-  </div></section>
-  <footer><p>Practice history is stored locally under your current player name. Existing high scores remain separate. A suggested consistency benchmark is three consecutive recorded runs at 85% accuracy in an individual drill, not mastery of drawing. Quick-sketch accuracy measures line placement only; painting studies are visually reviewed without a synthetic score.</p></footer>
+  <footer><p>Practice history is stored locally under your current player name. Existing high scores remain separate. A suggested consistency benchmark is three consecutive recorded runs at 85% accuracy in an individual drill, not mastery of drawing. Quick-sketch accuracy measures line placement only; painting studies are visually reviewed without a synthetic score.</p><p class="secondary-links"><a href="about.html">About</a> · <a href="experimental.html">Experimental tools &amp; score settings</a></p></footer>
   <noscript>Enable JavaScript to view the curriculum and practice history.</noscript>
 </main>
 <script src="training_history.js?v=1"></script>
