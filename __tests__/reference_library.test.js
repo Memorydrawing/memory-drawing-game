@@ -81,7 +81,7 @@ test('century, approximate age and sex can be combined with artist, museum or fe
     const matches=filterReferences(LIBRARY_REFERENCES,{feature:'portrait',period});
     expect(matches.length).toBeGreaterThan(5);expect(matches.every(x=>(x.endYear??x.year)>=min && x.year<max)).toBe(true);
   }
-  const results=filterReferences(LIBRARY_REFERENCES,{feature:'head',period:'20',age:'old',sex:'male',museum:'National Gallery of Art'});
+  const results=filterReferences(LIBRARY_REFERENCES,{feature:'head',period:'20',age:'old',sex:'male',museum:'National Gallery of Art, Washington'});
   expect(results.length).toBeGreaterThan(2);
   expect(results.every(x=>x.year>=1900 && x.year<2000 && x.subjects.some(s=>s.age==='old' && s.sex==='male'))).toBe(true);
   // A female adult beside a male infant is not a female infant.
