@@ -1,5 +1,7 @@
 import { OLD_MASTER_REFERENCES } from './old_master_catalog.js';
 import { REALIST_PORTRAITS } from './realist_portraits.js';
+import { REALIST_FEATURE_REFERENCES } from './realist_feature_catalog.js';
+import { cropReferencePreview, cropReferenceFull } from './reference_image.js';
 import { REFERENCE_SUBJECTS } from './reference_subjects.js';
 import { masterImageURL } from './old_master_references.js';
 import { initViewport } from './viewport3d.js';
@@ -7,7 +9,7 @@ import { BUILTIN_MODELS, packModelGroup, unpackModelGroup, openModelStore, model
 import { modelFiles, filePath } from './viewport3d_zip.js';
 
 export const FEATURE_NAMES = {eye:'Single eye',eyes:'Pair of eyes',nose:'Nose',mouth:'Mouth',ear:'Ear',head:'Head',portrait:'Portrait'};
-export const LIBRARY_REFERENCES = [...REALIST_PORTRAITS, ...OLD_MASTER_REFERENCES];
+export const LIBRARY_REFERENCES = [...REALIST_PORTRAITS, ...REALIST_FEATURE_REFERENCES, ...OLD_MASTER_REFERENCES];
 export function referenceMetadata(ref) {
   return ref.subjects ? ref : (REFERENCE_SUBJECTS[ref.id.replace(/-(?:eye-[LR]|eyes|nose|mouth|ear(?:-[LR])?|head)$/,'')] || {});
 }
@@ -46,6 +48,15 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
   const imageTab=get('photoTab'),modelTab=get('modelTab'),status=get('modelLibraryStatus');
   let filtered=[],shown=0,selected=-1,returnFocus,viewport,viewportStarted=false,store,selectedModel='cube';
   const groups=new Map(), imported=new Map(); const pageSize=48;
+  let cropRequest=0,activeCropURL=null;
+  const cropPreviews=new WeakMap();
+  async function previewCrop(img,ref){
+    try{const src=await cropReferencePreview(ref);if(img.isConnected)img.src=src;}
+    catch{if(img.isConnected)img.alt='Preview unavailable · '+ref.artist;}
+  }
+  const observer=typeof IntersectionObserver!=='undefined' ? new IntersectionObserver(entries=>{
+    for(const entry of entries){if(!entry.isIntersecting)continue;observer.unobserve(entry.target);const ref=cropPreviews.get(entry.target);if(ref)void previewCrop(entry.target,ref);}
+  },{rootMargin:'260px'}) : null;
   for(const name of [...new Set(items.map(x=>x.museum))].sort())museum.add(new Option(name,name));
   function appendPhotos() {
     const frag=root.createDocumentFragment();
@@ -53,31 +64,50 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
     for(let i=shown;i<end;i++){
       const ref=filtered[i],card=root.createElement('button');card.className='library-card';card.type='button';
       const img=root.createElement('img');img.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;img.loading='lazy';img.decoding='async';
-      if(ref.thumbnail)img.addEventListener('error',()=>{if(img.getAttribute('src')!==masterImageURL(ref))img.src=masterImageURL(ref);},{once:true});
-      img.src=ref.thumbnail || masterImageURL(ref);
+      if(ref.clientCrop){cropPreviews.set(img,ref);img.setAttribute('data-reference-crop','true');}
+      else{
+        if(ref.thumbnail)img.addEventListener('error',()=>{if(img.getAttribute('src')!==masterImageURL(ref))img.src=masterImageURL(ref);},{once:true});
+        img.src=ref.thumbnail || masterImageURL(ref);
+      }
       const label=root.createElement('span');label.className='library-card-label';label.textContent=ref.kind==='portrait'?ref.title:FEATURE_NAMES[ref.kind];
       const small=root.createElement('small');small.textContent=ref.artist+(ref.date?' · '+ref.date:'');label.append(small);
       card.append(img,label);card.addEventListener('click',()=>openPhoto(i,card));frag.append(card);
     }
-    grid.append(frag);shown=end;get('morePhotos').hidden=shown===filtered.length;
+    grid.append(frag);for(const img of grid.querySelectorAll('img[data-reference-crop]:not([data-reference-observed])')){img.dataset.referenceObserved='true';if(observer)observer.observe(img);else void previewCrop(img,cropPreviews.get(img));}shown=end;get('morePhotos').hidden=shown===filtered.length;
     get('photoCount').textContent=filtered.length===0?'No matching references.':`${filtered.length} references · showing ${shown}`;
   }
-  function filter() {filtered=filterReferences(items,{feature:feature.value,museum:museum.value,query:search.value,period:period.value,age:age.value,sex:sex.value});shown=0;grid.replaceChildren();appendPhotos();}
+  function filter() {filtered=filterReferences(items,{feature:feature.value,museum:museum.value,query:search.value,period:period.value,age:age.value,sex:sex.value});shown=0;observer?.disconnect();grid.replaceChildren();appendPhotos();}
   function creditText(ref,pixels) {
     return [ref.artist,ref.date,ref.museum,FEATURE_NAMES[ref.kind],pixels.join(' × ')+' px',ref.rights,ref.credit].filter(Boolean).join(' · ');
   }
-  large.addEventListener('load',()=>{const ref=filtered[selected];if(ref && large.naturalWidth && large.getAttribute('src')===masterImageURL(ref))get('photoCredit').textContent=creditText(ref,[large.naturalWidth,large.naturalHeight]);});
+  function releaseCrop(){
+    cropRequest++;if(activeCropURL){URL.revokeObjectURL(activeCropURL);activeCropURL=null;}
+  }
+  large.addEventListener('load',()=>{const ref=filtered[selected];if(ref && large.naturalWidth && large.getAttribute('src')===(ref.clientCrop?activeCropURL:masterImageURL(ref)))get('photoCredit').textContent=creditText(ref,[large.naturalWidth,large.naturalHeight]);});
   function showPhoto(index) {
-    selected=index;const ref=filtered[index];if(!ref)return;
-    large.src=masterImageURL(ref);large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;
+    releaseCrop();selected=index;const ref=filtered[index];if(!ref)return;
+    large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;
     get('photoTitle').textContent=ref.title;
     get('photoCredit').textContent=creditText(ref,ref.pixels);
-    get('openPhoto').href=masterImageURL(ref);get('museumRecord').href=ref.url;
+    get('museumRecord').href=ref.url;
+    const open=get('openPhoto');open.textContent='Open high-resolution image';
+    if(ref.clientCrop){
+      large.removeAttribute('src');open.removeAttribute('href');large.alt='Loading '+FEATURE_NAMES[ref.kind].toLowerCase()+' detail…';
+      const request=cropRequest;
+      void cropReferenceFull(ref).then(url=>{
+        if(request!==cropRequest){URL.revokeObjectURL(url);return;}
+        activeCropURL=url;large.src=url;large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;open.href=url;
+      }).catch(()=>{
+        if(request!==cropRequest)return;
+        large.alt='Crop could not be loaded';get('photoCredit').textContent=creditText(ref,ref.pixels)+' · Source image unavailable for cropping.';
+        open.href=ref.path;open.textContent='Open source image';
+      });
+    }else{large.src=masterImageURL(ref);open.href=masterImageURL(ref);}
     get('previousPhoto').disabled=index===0;get('nextPhoto').disabled=index===filtered.length-1;
   }
   function openPhoto(i,card) {returnFocus=card;showPhoto(i);dialog.showModal();}
   get('closePhoto').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{large.removeAttribute('src');returnFocus?.focus();});
+  dialog.addEventListener('close',()=>{releaseCrop();large.removeAttribute('src');returnFocus?.focus();});
   get('previousPhoto').addEventListener('click',()=>{if(selected>0)showPhoto(selected-1);});
   get('nextPhoto').addEventListener('click',()=>{if(selected<filtered.length-1)showPhoto(selected+1);});
   dialog.addEventListener('keydown',event=>{if(event.key==='ArrowLeft' && selected>0){event.preventDefault();showPhoto(selected-1);}if(event.key==='ArrowRight' && selected<filtered.length-1){event.preventDefault();showPhoto(selected+1);}});

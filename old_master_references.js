@@ -1,4 +1,9 @@
 import {OLD_MASTER_REFERENCES} from './old_master_catalog.js';
+import {REALIST_PORTRAITS} from './realist_portraits.js';
+import {REALIST_FEATURE_REFERENCES} from './realist_feature_catalog.js';
+import {cropReferenceStudy} from './reference_image.js';
+
+export const MASTER_FEATURES = [...OLD_MASTER_REFERENCES,...REALIST_PORTRAITS.filter(ref=>ref.kind==='head'),...REALIST_FEATURE_REFERENCES];
 
 export const MASTER_OPTIONS = {
   'old-master-all': ['All features', null],
@@ -12,7 +17,7 @@ export const MASTER_OPTIONS = {
 
 export function masterCollection(key) {
   const choice = MASTER_OPTIONS[key];
-  return choice ? OLD_MASTER_REFERENCES.filter(ref => !choice[1] || ref.kind === choice[1]) : null;
+  return choice ? MASTER_FEATURES.filter(ref => !choice[1] || ref.kind === choice[1]) : null;
 }
 
 // Shuffle without replacement; only start a new deck after using every crop.
@@ -36,12 +41,14 @@ export function createMasterDeck(plates, random = Math.random) {
 export function masterImageURL(ref) {
   return ref.revision ? ref.path + '?v=' + encodeURIComponent(ref.revision) : ref.path;
 }
-export function loadMasterImage(ref) {
+export async function loadMasterImage(ref) {
+  const src=ref.clientCrop?await cropReferenceStudy(ref):(ref.studyPath||masterImageURL(ref));
   return new Promise((resolve, reject) => {
     const image = new Image();
+    if(/^https?:\/\//i.test(src))image.crossOrigin='anonymous';
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error('Reference image could not be loaded. Return to setup and try again.'));
-    image.src = masterImageURL(ref);
+    image.src = src;
   });
 }
 export function containImage(image, size) {

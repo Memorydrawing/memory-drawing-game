@@ -72,7 +72,7 @@ test('Old Master feature choice uses the existing timed session', async () => {
   get('sketchReference').value = 'old-master-eyes';
   get('sketchReference').dispatchEvent(new Event('change'));
   await Promise.resolve();
-  expect(get('sketchReferenceStatus').textContent).toContain('66 high-resolution');
+  expect(get('sketchReferenceStatus').textContent).toContain('132 high-resolution');
   expect(get('sketchStart').disabled).toBe(false);
   submit();
   expect(app.getSession()).toMatchObject({reference:'old-master-eyes',time:60,intervals:10});

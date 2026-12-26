@@ -6,6 +6,7 @@ const require=createRequire(import.meta.url);
 jest.unstable_mockModule('fflate',()=>require('fflate'));
 const {initReferenceLibrary,filterReferences,referenceMetadata,LIBRARY_REFERENCES}=await import('../reference_library.js');
 const {REALIST_PORTRAITS}=await import('../realist_portraits.js');
+const {REALIST_FEATURE_REFERENCES}=await import('../realist_feature_catalog.js');
 const {OLD_MASTER_REFERENCES}=await import('../old_master_catalog.js');
 const get=id=>document.getElementById(id);
 beforeEach(()=>{
@@ -13,8 +14,8 @@ beforeEach(()=>{
   get('photoViewer').showModal=jest.fn(); get('photoViewer').close=jest.fn();
 });
 test('images browse the expanded collection, filter by feature and open the original crop and credit',()=>{
-  initReferenceLibrary(document);
-  expect(get('photoCount').textContent).toBe(`${LIBRARY_REFERENCES.length} references · showing 48`);
+  initReferenceLibrary(document,{items:OLD_MASTER_REFERENCES});
+  expect(get('photoCount').textContent).toBe('460 references · showing 48');
   expect(get('photoGrid').children.length).toBe(48);
   get('libraryFeature').value='eyes';get('libraryFeature').dispatchEvent(new Event('change'));
   expect(get('photoCount').textContent).toBe('66 references · showing 48');
@@ -54,7 +55,7 @@ test('imported model groups add clickable model cards',async()=>{
 
 test('new high-resolution portraits and head details supplement every existing crop',()=>{
   expect(REALIST_PORTRAITS.length).toBeGreaterThanOrEqual(90);
-  expect(LIBRARY_REFERENCES.length).toBe(OLD_MASTER_REFERENCES.length+REALIST_PORTRAITS.length);
+  expect(LIBRARY_REFERENCES.length).toBe(OLD_MASTER_REFERENCES.length+REALIST_PORTRAITS.length+REALIST_FEATURE_REFERENCES.length);
   expect(new Set(LIBRARY_REFERENCES.map(x=>x.id)).size).toBe(LIBRARY_REFERENCES.length);
   expect(REALIST_PORTRAITS.filter(x=>x.kind==='portrait').length).toBeGreaterThanOrEqual(50);
   expect(new Set(REALIST_PORTRAITS.map(x=>x.museum)).size).toBeGreaterThanOrEqual(7);
@@ -102,4 +103,32 @@ test('visible filters show new paintings and load high-resolution art rather tha
   expect(get('largePhoto').getAttribute('src')).toBe(expected[0].path);
   expect(get('photoCredit').textContent).toContain(expected[0].date);
   expect(get('museumRecord').href).toBe(expected[0].url);
+});
+
+test('all later source artworks have reviewed feature details, including separate subjects in group works',()=>{
+  const later=[...REALIST_PORTRAITS,...REALIST_FEATURE_REFERENCES];
+  expect(REALIST_FEATURE_REFERENCES).toHaveLength(419);
+  const kinds=Object.fromEntries(['eye','eyes','nose','mouth','ear','head'].map(kind=>[kind,REALIST_FEATURE_REFERENCES.filter(x=>x.kind===kind).length]));
+  expect(kinds).toEqual({eye:141,eyes:66,nose:75,mouth:75,ear:44,head:18});
+  for(const ref of REALIST_PORTRAITS.filter(x=>x.kind==='portrait')){
+    const works=later.filter(x=>x.url===ref.url && x.kind!=='portrait');
+    expect(works.some(x=>x.kind==='head')).toBe(true);
+    expect(works.some(x=>['eye','eyes','nose','mouth','ear'].includes(x.kind))).toBe(true);
+  }
+  for(const ref of REALIST_FEATURE_REFERENCES){
+    expect(ref.subjects).toHaveLength(1);
+    expect(ref.url).toMatch(/^https:\/\//);
+    const [l,t,r,b]=ref.sourceRect;
+    expect(r).toBeGreaterThan(l);expect(b).toBeGreaterThan(t);
+    expect(ref.pixels[0]).toBeLessThanOrEqual(r-l);expect(ref.pixels[1]).toBeLessThanOrEqual(b-t);
+    if(ref.clientCrop){
+      const [x,y,w,h]=ref.clientCrop.rect,[sw,sh]=ref.clientCrop.sourceSize;
+      expect(x).toBeGreaterThanOrEqual(0);expect(y).toBeGreaterThanOrEqual(0);
+      expect(x+w).toBeLessThanOrEqual(sw);expect(y+h).toBeLessThanOrEqual(sh);
+    }
+  }
+  initReferenceLibrary(document);
+  expect(get('photoCount').textContent).toBe('1006 references · showing 48');
+  get('libraryFeature').value='eye';get('libraryFeature').dispatchEvent(new Event('change'));
+  expect(get('photoCount').textContent).toBe('280 references · showing 48');
 });
