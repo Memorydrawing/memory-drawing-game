@@ -1,14 +1,33 @@
 import { OLD_MASTER_REFERENCES } from './old_master_catalog.js';
+import { REALIST_PORTRAITS } from './realist_portraits.js';
+import { REFERENCE_SUBJECTS } from './reference_subjects.js';
 import { masterImageURL } from './old_master_references.js';
 import { initViewport } from './viewport3d.js';
 import { BUILTIN_MODELS, packModelGroup, unpackModelGroup, openModelStore, modelStoreRequest } from './library_models.js';
 import { modelFiles, filePath } from './viewport3d_zip.js';
 
-export const FEATURE_NAMES = {eye:'Single eye',eyes:'Pair of eyes',nose:'Nose',mouth:'Mouth',ear:'Ear',head:'Head'};
-export function filterReferences(items, {feature='',museum='',query=''} = {}) {
+export const FEATURE_NAMES = {eye:'Single eye',eyes:'Pair of eyes',nose:'Nose',mouth:'Mouth',ear:'Ear',head:'Head',portrait:'Portrait'};
+export const LIBRARY_REFERENCES = [...REALIST_PORTRAITS, ...OLD_MASTER_REFERENCES];
+export function referenceMetadata(ref) {
+  return ref.subjects ? ref : (REFERENCE_SUBJECTS[ref.id.replace(/-(?:eye-[LR]|eyes|nose|mouth|ear(?:-[LR])?|head)$/,'')] || {});
+}
+function matchesPeriod(year, period, endYear=year) {
+  if (!period) return true;
+  if (!Number.isFinite(year)) return false;
+  if (period==='earlier') return year<1800;
+  if (period==='19') return endYear>=1800 && year<1900;
+  if (period==='20') return endYear>=1900 && year<2000;
+  return year>=2000;
+}
+export function filterReferences(items, {feature='',museum='',query='',period='',age='',sex=''} = {}) {
   const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return items.filter(ref=>(!feature || ref.kind===feature) && (!museum || ref.museum===museum) &&
-    words.every(word=>[ref.artist,ref.title,ref.museum,ref.date,FEATURE_NAMES[ref.kind]].join(' ').toLocaleLowerCase().includes(word)));
+  return items.filter(ref=>{
+    const meta=referenceMetadata(ref);
+    return (!feature || ref.kind===feature) && (!museum || ref.museum===museum) &&
+      matchesPeriod(meta.year,period,meta.endYear) &&
+      ((!age && !sex) || (meta.subjects || []).some(subject=>(!age || subject.age===age) && (!sex || subject.sex===sex))) &&
+      words.every(word=>[ref.artist,ref.title,ref.museum,ref.date,FEATURE_NAMES[ref.kind]].join(' ').toLocaleLowerCase().includes(word));
+  });
 }
 const icons = {
   cube:'<path d="M9 17 34 5 59 17 59 45 34 57 9 45Z" fill="#d6d6d6"/><path d="M9 17 34 29 59 17 34 5Z" fill="#eee"/><path d="M34 29 59 17 59 45 34 57Z" fill="#a3a3a3"/><path d="M34 29 34 57M9 17 34 29 59 17" fill="none"/>',
@@ -19,9 +38,10 @@ const icons = {
   custom:'<path d="M10 18 34 5 58 18 58 44 34 57 10 44Z M10 18 34 31 58 18 M34 31 34 57" fill="#ddd"/><path d="M34 5 34 31" fill="none" stroke-dasharray="3 3"/>'
 };
 function iconMarkup(id){return '<svg viewBox="0 0 68 62" fill="none" stroke="#555" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">'+(icons[id] || icons.custom)+'</svg>';}
-export function initReferenceLibrary(root=document, {viewportFactory=initViewport,items=OLD_MASTER_REFERENCES}={}) {
+export function initReferenceLibrary(root=document, {viewportFactory=initViewport,items=LIBRARY_REFERENCES}={}) {
   const get=id=>root.getElementById(id); if(!get('referenceLibrary'))return;
   const feature=get('libraryFeature'),museum=get('libraryMuseum'),search=get('librarySearch');
+  const period=get('libraryPeriod'),age=get('libraryAge'),sex=get('librarySex');
   const grid=get('photoGrid'),dialog=get('photoViewer'),large=get('largePhoto');
   const imageTab=get('photoTab'),modelTab=get('modelTab'),status=get('modelLibraryStatus');
   let filtered=[],shown=0,selected=-1,returnFocus,viewport,viewportStarted=false,store,selectedModel='cube';
@@ -32,20 +52,26 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
     const end=Math.min(shown+pageSize,filtered.length);
     for(let i=shown;i<end;i++){
       const ref=filtered[i],card=root.createElement('button');card.className='library-card';card.type='button';
-      const img=root.createElement('img');img.src=masterImageURL(ref);img.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;img.loading='lazy';img.decoding='async';
-      const label=root.createElement('span');label.className='library-card-label';label.textContent=FEATURE_NAMES[ref.kind];
-      const small=root.createElement('small');small.textContent=ref.artist;label.append(small);
+      const img=root.createElement('img');img.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;img.loading='lazy';img.decoding='async';
+      if(ref.thumbnail)img.addEventListener('error',()=>{if(img.getAttribute('src')!==masterImageURL(ref))img.src=masterImageURL(ref);},{once:true});
+      img.src=ref.thumbnail || masterImageURL(ref);
+      const label=root.createElement('span');label.className='library-card-label';label.textContent=ref.kind==='portrait'?ref.title:FEATURE_NAMES[ref.kind];
+      const small=root.createElement('small');small.textContent=ref.artist+(ref.date?' · '+ref.date:'');label.append(small);
       card.append(img,label);card.addEventListener('click',()=>openPhoto(i,card));frag.append(card);
     }
     grid.append(frag);shown=end;get('morePhotos').hidden=shown===filtered.length;
     get('photoCount').textContent=filtered.length===0?'No matching references.':`${filtered.length} references · showing ${shown}`;
   }
-  function filter() {filtered=filterReferences(items,{feature:feature.value,museum:museum.value,query:search.value});shown=0;grid.replaceChildren();appendPhotos();}
+  function filter() {filtered=filterReferences(items,{feature:feature.value,museum:museum.value,query:search.value,period:period.value,age:age.value,sex:sex.value});shown=0;grid.replaceChildren();appendPhotos();}
+  function creditText(ref,pixels) {
+    return [ref.artist,ref.date,ref.museum,FEATURE_NAMES[ref.kind],pixels.join(' × ')+' px',ref.rights,ref.credit].filter(Boolean).join(' · ');
+  }
+  large.addEventListener('load',()=>{const ref=filtered[selected];if(ref && large.naturalWidth && large.getAttribute('src')===masterImageURL(ref))get('photoCredit').textContent=creditText(ref,[large.naturalWidth,large.naturalHeight]);});
   function showPhoto(index) {
     selected=index;const ref=filtered[index];if(!ref)return;
     large.src=masterImageURL(ref);large.alt=FEATURE_NAMES[ref.kind]+' by '+ref.artist;
     get('photoTitle').textContent=ref.title;
-    get('photoCredit').textContent=`${ref.artist} · ${ref.museum} · ${FEATURE_NAMES[ref.kind]} · ${ref.pixels.join(' × ')} px`;
+    get('photoCredit').textContent=creditText(ref,ref.pixels);
     get('openPhoto').href=masterImageURL(ref);get('museumRecord').href=ref.url;
     get('previousPhoto').disabled=index===0;get('nextPhoto').disabled=index===filtered.length-1;
   }
@@ -55,7 +81,7 @@ export function initReferenceLibrary(root=document, {viewportFactory=initViewpor
   get('previousPhoto').addEventListener('click',()=>{if(selected>0)showPhoto(selected-1);});
   get('nextPhoto').addEventListener('click',()=>{if(selected<filtered.length-1)showPhoto(selected+1);});
   dialog.addEventListener('keydown',event=>{if(event.key==='ArrowLeft' && selected>0){event.preventDefault();showPhoto(selected-1);}if(event.key==='ArrowRight' && selected<filtered.length-1){event.preventDefault();showPhoto(selected+1);}});
-  feature.addEventListener('change',filter);museum.addEventListener('change',filter);search.addEventListener('input',filter);get('morePhotos').addEventListener('click',appendPhotos);filter();
+  [feature,museum,period,age,sex].forEach(control=>control.addEventListener('change',filter));search.addEventListener('input',filter);get('morePhotos').addEventListener('click',appendPhotos);filter();
   function modelButton(id,name,groupId) {
     const card=root.createElement('div');card.className='library-model-card';
     const btn=root.createElement('button');btn.type='button';btn.dataset.model=id;btn.setAttribute('aria-pressed',String(id===selectedModel));

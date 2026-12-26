@@ -4,16 +4,17 @@ import {jest} from '@jest/globals';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 jest.unstable_mockModule('fflate',()=>require('fflate'));
-const {initReferenceLibrary,filterReferences}=await import('../reference_library.js');
+const {initReferenceLibrary,filterReferences,referenceMetadata,LIBRARY_REFERENCES}=await import('../reference_library.js');
+const {REALIST_PORTRAITS}=await import('../realist_portraits.js');
 const {OLD_MASTER_REFERENCES}=await import('../old_master_catalog.js');
 const get=id=>document.getElementById(id);
 beforeEach(()=>{
   document.body.innerHTML=readFileSync(new URL('../reference_library.html',import.meta.url),'utf8');
   get('photoViewer').showModal=jest.fn(); get('photoViewer').close=jest.fn();
 });
-test('images browse all 460, filter by subject and open the original crop and credit',()=>{
+test('images browse the expanded collection, filter by feature and open the original crop and credit',()=>{
   initReferenceLibrary(document);
-  expect(get('photoCount').textContent).toBe('460 references · showing 48');
+  expect(get('photoCount').textContent).toBe(`${LIBRARY_REFERENCES.length} references · showing 48`);
   expect(get('photoGrid').children.length).toBe(48);
   get('libraryFeature').value='eyes';get('libraryFeature').dispatchEvent(new Event('change'));
   expect(get('photoCount').textContent).toBe('66 references · showing 48');
@@ -49,4 +50,56 @@ test('imported model groups add clickable model cards',async()=>{
   await onImport([file]);
   expect(get('modelGrid').children.length).toBe(6);
   expect(viewport.showModel).toHaveBeenCalledWith(file,[file]);
+});
+
+test('new high-resolution portraits and head details supplement every existing crop',()=>{
+  expect(REALIST_PORTRAITS.length).toBeGreaterThanOrEqual(90);
+  expect(LIBRARY_REFERENCES.length).toBe(OLD_MASTER_REFERENCES.length+REALIST_PORTRAITS.length);
+  expect(new Set(LIBRARY_REFERENCES.map(x=>x.id)).size).toBe(LIBRARY_REFERENCES.length);
+  expect(REALIST_PORTRAITS.filter(x=>x.kind==='portrait').length).toBeGreaterThanOrEqual(50);
+  expect(new Set(REALIST_PORTRAITS.map(x=>x.museum)).size).toBeGreaterThanOrEqual(7);
+  expect(REALIST_PORTRAITS.filter(x=>x.museum==='Rijksmuseum, Amsterdam').length).toBeGreaterThanOrEqual(20);
+  expect(REALIST_PORTRAITS.filter(x=>x.museum==='The Metropolitan Museum of Art').length).toBeGreaterThanOrEqual(6);
+  for(const ref of REALIST_PORTRAITS){
+    expect(ref.year).toBeGreaterThanOrEqual(1800);
+    expect(ref.path).toMatch(/^https:\/\//);
+    expect(Math.max(...ref.pixels)).toBeGreaterThanOrEqual(1000);
+    expect(ref.subjects.length).toBeGreaterThan(0);
+    expect(ref.rights).toBeTruthy();
+    expect(ref.source).toMatch(/^https:\/\//);
+  }
+  expect(OLD_MASTER_REFERENCES.every(x=>referenceMetadata(x).subjects?.length)).toBe(true);
+});
+test('century, approximate age and sex can be combined with artist, museum or feature',()=>{
+  const ages=['infant','child','adolescent','young','middle-aged','old'];
+  for(const age of ages){
+    const matches=filterReferences(LIBRARY_REFERENCES,{age});
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches.every(x=>referenceMetadata(x).subjects.some(s=>s.age===age))).toBe(true);
+  }
+  for(const [period,min,max] of [['19',1800,1900],['20',1900,2000]]){
+    const matches=filterReferences(LIBRARY_REFERENCES,{feature:'portrait',period});
+    expect(matches.length).toBeGreaterThan(5);expect(matches.every(x=>(x.endYear??x.year)>=min && x.year<max)).toBe(true);
+  }
+  const results=filterReferences(LIBRARY_REFERENCES,{feature:'head',period:'20',age:'old',sex:'male',museum:'National Gallery of Art'});
+  expect(results.length).toBeGreaterThan(2);
+  expect(results.every(x=>x.year>=1900 && x.year<2000 && x.subjects.some(s=>s.age==='old' && s.sex==='male'))).toBe(true);
+  // A female adult beside a male infant is not a female infant.
+  const painting={id:'test',kind:'portrait',subjects:[{age:'young',sex:'female'},{age:'infant',sex:'male'}]};
+  expect(filterReferences([painting],{age:'infant',sex:'female'})).toEqual([]);
+  expect(filterReferences([painting],{age:'infant',sex:'male'})).toEqual([painting]);
+});
+test('visible filters show new paintings and load high-resolution art rather than the thumbnail',()=>{
+  initReferenceLibrary(document);
+  get('libraryPeriod').value='20';get('libraryPeriod').dispatchEvent(new Event('change'));
+  get('libraryFeature').value='portrait';get('libraryFeature').dispatchEvent(new Event('change'));
+  get('libraryAge').value='old';get('libraryAge').dispatchEvent(new Event('change'));
+  get('librarySex').value='male';get('librarySex').dispatchEvent(new Event('change'));
+  const expected=filterReferences(LIBRARY_REFERENCES,{period:'20',feature:'portrait',age:'old',sex:'male'});
+  expect(get('photoGrid').children.length).toBe(expected.length);
+  expect(get('photoGrid').firstChild.querySelector('img').getAttribute('src')).toBe(expected[0].thumbnail);
+  get('photoGrid').firstChild.click();
+  expect(get('largePhoto').getAttribute('src')).toBe(expected[0].path);
+  expect(get('photoCredit').textContent).toContain(expected[0].date);
+  expect(get('museumRecord').href).toBe(expected[0].url);
 });

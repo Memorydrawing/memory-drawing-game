@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Reference Library - Artist Trainer</title>
   <link rel="stylesheet" href="style.css?v=viewer-lines-1">
-  <link rel="stylesheet" href="reference_library.css?v=1">
+  <link rel="stylesheet" href="reference_library.css?v=2">
 </head>
 <body>
   <main id="referenceLibrary" class="practice-screen viewport3d-screen reference-library">
@@ -19,9 +19,12 @@
       <div class="library-filters">
         <label>Feature <select id="libraryFeature">
           <option value="">All features</option><option value="eye">Single eye</option><option value="eyes">Pair of eyes</option>
-          <option value="nose">Nose</option><option value="mouth">Mouth</option><option value="ear">Ear</option><option value="head">Head</option>
+          <option value="nose">Nose</option><option value="mouth">Mouth</option><option value="ear">Ear</option><option value="head">Head</option><option value="portrait">Portrait</option>
         </select></label>
+        <label>Period <select id="libraryPeriod"><option value="">All periods</option><option value="earlier">Before 1800</option><option value="19">19th century</option><option value="20">20th century</option><option value="21">21st century and later</option></select></label>
         <label>Museum <select id="libraryMuseum"><option value="">All museums</option></select></label>
+        <label title="Approximate age of the depicted subject">Age <select id="libraryAge"><option value="">All ages</option><option value="infant">Infant</option><option value="child">Child</option><option value="adolescent">Adolescent</option><option value="young">Young</option><option value="middle-aged">Middle-aged</option><option value="old">Old</option></select></label>
+        <label title="Appearance-based study category">Sex <select id="librarySex"><option value="">Any</option><option value="male">Male</option><option value="female">Female</option></select></label>
         <label>Search <input id="librarySearch" type="search" placeholder="Artist or painting"></label>
       </div>
       <p id="photoCount" role="status" class="library-count"></p>
@@ -112,7 +115,7 @@
     </div>
     <h3 id="photoTitle"></h3><p id="photoCredit"></p>
     <div class="photo-viewer-image"><img id="largePhoto" alt=""></div>
-    <div class="photo-viewer-footer"><a id="openPhoto" target="_blank" rel="noopener">Open full-resolution image</a><a id="museumRecord" target="_blank" rel="noopener">Museum record</a></div>
+    <div class="photo-viewer-footer"><a id="openPhoto" target="_blank" rel="noopener">Open high-resolution image</a><a id="museumRecord" target="_blank" rel="noopener">Source record</a></div>
   </dialog>
   <dialog id="viewportHelp" aria-labelledby="viewportHelpTitle">
     <h2 id="viewportHelpTitle">Using the 3D Viewport</h2>
@@ -125,6 +128,6 @@
     <form method="dialog"><button type="submit">Close</button></form>
   </dialog>
   <script src="back.js?v=menu-1"></script>
-  <script src="reference_library.bundle.js?v=2"></script>
+  <script src="reference_library.bundle.js?v=3"></script>
 </body>
 </html>
