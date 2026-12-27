@@ -36,3 +36,33 @@ test('revised eye and ear references use native-size metadata and cache-busted U
     expect([crop.sourceRect[2]-crop.sourceRect[0],crop.sourceRect[3]-crop.sourceRect[1]]).toEqual(ref.pixels);
   }
 });
+
+test('all old and later nose crops extend beyond the nose to the brow and upper lip', () => {
+  const metadata = JSON.parse(readFileSync(new URL('../assets/old-masters/collection.json', import.meta.url)));
+  const byId = new Map(metadata.faces.flatMap(face => Object.entries(face.crops).map(([key,crop]) => [face.id+'-'+key,crop])));
+  const local = OLD_MASTER_REFERENCES.filter(ref => ref.kind === 'nose');
+  expect(local).toHaveLength(79);
+  const noseRefs = masterCollection('old-master-nose');
+  expect(noseRefs).toHaveLength(154);
+  for (const ref of local) {
+    const crop = byId.get(ref.id);
+    expect(ref.revision).toBe(2);
+    expect(crop.native).toEqual(ref.pixels);
+    expect(crop.pixels).toEqual(ref.pixels);
+    expect([crop.sourceRect[2]-crop.sourceRect[0],crop.sourceRect[3]-crop.sourceRect[1]]).toEqual(ref.pixels);
+    expect(masterImageURL(ref)).toBe(ref.path+'?v=2');
+  }
+  for (const ref of noseRefs.filter(ref => !local.includes(ref))) {
+    const [left,top,right,bottom] = ref.sourceRect;
+    expect(bottom-top).toBeGreaterThan(0);
+    expect(right-left).toBeGreaterThan(0);
+    if (ref.clientCrop) {
+      expect(ref.clientCrop.rect.slice(2)).toEqual(ref.pixels);
+    } else {
+      const region = [left,top,right-left,bottom-top].join(',');
+      expect(ref.path).toContain('/'+region+'/');
+      expect(ref.thumbnail).toContain('/'+region+'/');
+      expect(ref.studyPath).toContain('/'+region+'/');
+    }
+  }
+});
