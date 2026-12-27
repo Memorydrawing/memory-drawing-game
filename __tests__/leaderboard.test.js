@@ -75,3 +75,16 @@ describe('leaderboard display', () => {
     expect(result.style.display).toBe('none');
   });
 });
+
+test('completed leaderboard result records one training attempt, preserving high scores', async () => {
+  localStorage.clear();
+  jest.resetModules();
+  document.body.innerHTML='<canvas></canvas>';
+  window.requestAnimationFrame=cb=>cb(Number.MAX_SAFE_INTEGER);
+  await import('../training_history.js');
+  await import('../leaderboard.js');
+  localStorage.setItem('playerName','Player');
+  window.leaderboard.handleScore('dexterity_lines',70,88,2);
+  expect(window.trainingHistory.summary('dexterity_lines')).toMatchObject({total:1,bestAccuracy:88,personalBest:70});
+  expect(window.leaderboard.getHighScore('dexterity_lines')).toBe(70);
+});

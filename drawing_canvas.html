@@ -110,6 +110,7 @@
 </head>
 <body>
   <div class="drawing-app" id="drawing-app">
+    <a id="canvasBack" class="action-btn" style="justify-self:start;text-decoration:none" href="index.html">← Main Menu</a>
     <div class="toolbar" role="toolbar" aria-label="Drawing tools">
       <button class="tool-btn active" data-tool="pencil" type="button">Pencil</button>
       <button class="tool-btn" data-tool="eraser" type="button">Eraser</button>
@@ -130,6 +131,11 @@
   </div>
 
   <script>
+    if (new URLSearchParams(location.search).get('from') === 'training') {
+      const back = document.getElementById('canvasBack');
+      back.href = 'training_path.html';
+      back.textContent = '← Progression';
+    }
     class DrawingApp {
       constructor(root) {
         this.root = root;

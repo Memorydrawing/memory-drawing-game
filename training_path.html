@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progression · Artist Trainer</title>
+  <link rel="stylesheet" href="training_path.css?v=2">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">← Main Menu</a></header>
+<main class="page">
+  <section class="hero">
+    <div><h1>Progression</h1><p>Track your practice and choose the next exercise.</p></div>
+    <aside class="next"><p class="eyebrow" id="nextChapter">Your next lesson</p><h2 id="nextTitle">Place the point</h2><p id="nextInstruction">Start with accuracy and control.</p><a class="primary" id="nextLink" href="dexterity_point_drill_large.html?from=training">Begin practice →</a><p class="hint">Follow the path or choose any chapter.</p></aside>
+  </section>
+  <section id="progress" class="progress-panel" aria-labelledby="progressTitle">
+    <div><p class="eyebrow">Your progress · this browser</p><h2 id="progressTitle">Skill practice</h2><p id="progressText">No completed practice yet.</p><progress id="pathProgress" value="0" max="1" aria-label="Core lessons introduced"></progress></div>
+    <div class="stats"><div><strong id="introduced">0</strong><span>Lessons introduced</span></div><div><strong id="runCount">0</strong><span>Practice runs</span></div><div><strong id="consistent">0</strong><span>Consistent drills</span></div></div>
+  </section>
+  <section aria-labelledby="mapTitle" class="map"><header class="section-heading"><div><p class="eyebrow">The skill map</p><h2 id="mapTitle">Six chapters</h2></div><p>Nothing is locked. Aim for repeatable accuracy before going faster.</p></header><div id="chapters"></div></section>
+  <footer><p>Practice history is stored locally under your current player name. Existing high scores remain separate. A suggested consistency benchmark is three consecutive recorded runs at 85% accuracy in an individual drill, not mastery of drawing. Quick-sketch accuracy measures line placement only; painting studies are visually reviewed without a synthetic score.</p><p class="secondary-links"><a href="about.html">About</a> · <a href="experimental.html">Experimental tools &amp; score settings</a></p></footer>
+  <noscript>Enable JavaScript to view the curriculum and practice history.</noscript>
+</main>
+<script src="training_history.js?v=1"></script>
+<script type="module" src="training_path.js?v=1"></script>
+</body>
+</html>
