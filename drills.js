@@ -1,4 +1,7 @@
 import { drills } from './drills_data.js';
+import { previewKeys, previewColumns, previewRows } from './exercise_preview_index.js';
+
+const previewBase = 'assets/exercise-previews/';
 
 function getHighScore(key) {
   const data = JSON.parse(localStorage.getItem('leaderboard_' + key)) || {};
@@ -66,9 +69,22 @@ function createExerciseItem(drill) {
     );
   }
 
-  const preview = document.createElement('img');
-  preview.className = 'exercise-gif';
-  preview.alt = '';
+  // A still poster is always available, including when motion is disabled.
+  const preview = document.createElement('div');
+  preview.className = 'exercise-preview';
+  preview.setAttribute('aria-hidden', 'true');
+  const index = previewKeys.indexOf(drill.scoreKey);
+  if (index !== -1) {
+    preview.style.backgroundSize = `${previewColumns * 100}% ${previewRows * 100}%`;
+    preview.style.backgroundPosition = `${(index % previewColumns) * 100 / (previewColumns - 1)}% ${Math.floor(index / previewColumns) * 100 / (previewRows - 1)}%`;
+    const animation = document.createElement('img');
+    animation.className = 'exercise-gif';
+    animation.alt = '';
+    animation.loading = 'lazy';
+    animation.decoding = 'async';
+    animation.dataset.previewSrc = previewBase + drill.scoreKey + '.webp';
+    preview.appendChild(animation);
+  }
 
   const info = document.createElement('div');
   info.className = 'exercise-info';
@@ -80,6 +96,12 @@ function createExerciseItem(drill) {
 
   info.appendChild(title);
   info.appendChild(description);
+  if (drill.scoreKey?.startsWith('forms_')) {
+    const pending = document.createElement('p');
+    pending.className = 'preview-pending';
+    pending.textContent = 'Illustrative preview · SVG plates pending';
+    info.appendChild(pending);
+  }
 
   item.appendChild(tagContainer);
   item.appendChild(preview);
@@ -128,6 +150,31 @@ function init() {
   const items = renderExerciseList();
   const buttons = Array.from(document.querySelectorAll('.drill-category-button'));
   const title = document.getElementById('activeCategoryTitle');
+  const motionToggle = document.getElementById('animatePreviews');
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let animate = !reducedMotion?.matches;
+  if (motionToggle) motionToggle.checked = animate;
+
+  function refreshPreviews() {
+    items.forEach(item => {
+      const img = item.querySelector('img[data-preview-src]');
+      if (!img) return;
+      const show = animate && item.style.display !== 'none';
+      if (show && !img.hasAttribute('src')) img.src = img.dataset.previewSrc;
+      if (!show) img.removeAttribute('src');
+      img.hidden = !show;
+    });
+  }
+
+  motionToggle?.addEventListener('change', () => {
+    animate = motionToggle.checked;
+    refreshPreviews();
+  });
+  reducedMotion?.addEventListener?.('change', event => {
+    animate = !event.matches;
+    if (motionToggle) motionToggle.checked = animate;
+    refreshPreviews();
+  });
 
   const getCategoryKey = category => {
     const normalized = getDisplayCategory(category);
@@ -143,6 +190,7 @@ function init() {
       title.textContent = categoryKey;
       title.dataset.description = categoryDescriptions[categoryKey];
     }
+    refreshPreviews();
   };
 
   items.forEach(item => {
