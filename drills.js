@@ -21,7 +21,7 @@ const displayCategoryMap = {
 
 const categoryDescriptions = {
   Dexterity: 'Motor-control exercises for steadier hands, cleaner lines, and more accurate taps.',
-  Observation: 'Direct-looking exercises for judging visible angles, color, value, and reference shapes.',
+  Observation: 'Direct-looking exercises for judging visible angles, color, and value.',
   Memory: 'Recall exercises that hide the prompt before you recreate the target from memory.'
 };
 
@@ -109,7 +109,10 @@ function renderExerciseList() {
 
   exerciseList.innerHTML = '';
 
-  const sortedDrills = [...drills].sort((a, b) => {
+  // Keep these tools available to future curricula/scenarios; omit their
+  // current prototypes only from the exercise menu.
+  const hiddenObservationDrills = new Set(['observation', 'svg_shape_drill']);
+  const sortedDrills = drills.filter(drill => !hiddenObservationDrills.has(drill.scoreKey)).sort((a, b) => {
     const categoryA = getDisplayCategory(a.category);
     const categoryB = getDisplayCategory(b.category);
     if (categoryA !== categoryB) {
@@ -134,10 +137,8 @@ function init() {
   const items = renderExerciseList();
   const buttons = Array.from(document.querySelectorAll('.drill-category-button'));
   const title = document.getElementById('activeCategoryTitle');
-  const motionToggle = document.getElementById('animatePreviews');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let animate = !reducedMotion?.matches;
-  if (motionToggle) motionToggle.checked = animate;
 
   function refreshPreviews() {
     items.forEach(item => {
@@ -150,13 +151,8 @@ function init() {
     });
   }
 
-  motionToggle?.addEventListener('change', () => {
-    animate = motionToggle.checked;
-    refreshPreviews();
-  });
   reducedMotion?.addEventListener?.('change', event => {
     animate = !event.matches;
-    if (motionToggle) motionToggle.checked = animate;
     refreshPreviews();
   });
 

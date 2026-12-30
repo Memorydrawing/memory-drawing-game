@@ -9,7 +9,6 @@
     .exercise-shortcuts {margin:6px 0 18px;}
     .exercise-shortcuts a {display:block;padding:9px 16px;border:1px solid #aaa;border-radius:5px;background:white;color:#222;text-decoration:none;}
     .exercise-shortcuts a:hover,.exercise-shortcuts a:focus-visible {background:#e5e5e5;}
-    .preview-control {display:flex;align-items:center;gap:6px;font-size:13px;color:#555;}
     .exercise-preview {width:80px;height:80px;flex:0 0 80px;margin-right:15px;border-radius:4px;overflow:hidden;background-image:url('assets/exercise-previews/posters.webp');background-repeat:no-repeat;background-color:#fff;box-shadow:0 0 0 1px #ddd;}
     .exercise-item .exercise-preview img.exercise-gif {display:block;width:100%;height:100%;margin:0;object-fit:contain;}
     .exercise-item .exercise-preview img[hidden] {display:none;}
@@ -36,7 +35,7 @@
       </div>
       <div class="drill-category-item">
         <button class="drill-category-button" data-category="Observation" role="tab">Observation</button>
-        <p>Study what is visible and judge angles, colors, values, and reference shapes.</p>
+        <p>Judge visible angles, colors, and values.</p>
       </div>
       <div class="drill-category-item">
         <button class="drill-category-button" data-category="Memory" role="tab">Memory</button>
@@ -46,12 +45,11 @@
     <div class="exercise-columns">
       <div class="exercise-group active-category-group">
         <h3 id="activeCategoryTitle">Dexterity</h3>
-        <label class="preview-control"><input id="animatePreviews" type="checkbox" checked> Animate previews</label>
         <div id="exerciseList" class="exercise-list"></div>
       </div>
     </div>
   </div>
   <script src="back.js?v=menu-1"></script>
-  <script type="module" src="drills.js?v=previews-2"></script>
+  <script type="module" src="drills.js?v=previews-3"></script>
 </body>
 </html>

@@ -19,7 +19,6 @@ test('every exercise card has a dedicated animated WebP and a poster cell', () =
 
 function setup(reduced) {
   document.body.innerHTML = `
-    <input id="animatePreviews" type="checkbox">
     <button class="drill-category-button" data-category="Dexterity"></button>
     <button class="drill-category-button" data-category="Observation"></button>
     <button class="drill-category-button" data-category="Memory"></button>
@@ -29,28 +28,30 @@ function setup(reduced) {
   window.history.replaceState({}, '', '/drills.html');
 }
 const activePreviews=()=>Array.from(document.querySelectorAll('img[data-preview-src][src]'));
-test('only active-category thumbnails animate; pause and category change preserve cards', async () => {
+test('thumbnails automatically animate; prototypes are omitted only from the exercise menu', async () => {
   setup(false);
   await import('../drills.js');
-  expect(document.querySelectorAll('.exercise-item')).toHaveLength(drills.length);
+  expect(document.querySelectorAll('.exercise-item')).toHaveLength(drills.length - 2);
   expect(activePreviews()).toHaveLength(drills.filter(d=>d.category==='Dexterity').length);
   document.querySelector('[data-category=Memory].drill-category-button').click();
   expect(activePreviews()).toHaveLength(drills.filter(d=>d.category==='Memory').length);
   expect(document.querySelectorAll('.exercise-item[title="SVG plates pending"]')).toHaveLength(10);
   expect(document.querySelectorAll('.exercise-item .category-label')).toHaveLength(0);
   expect(document.querySelectorAll('.exercise-info p:not(.high-score)')).toHaveLength(0);
-  expect(document.querySelectorAll('.exercise-item .difficulty-label')).toHaveLength(drills.length);
-  const toggle=document.querySelector('#animatePreviews');
-  toggle.click();
-  expect(activePreviews()).toHaveLength(0);
-  expect(document.querySelectorAll('.exercise-preview')).toHaveLength(drills.length);
-  toggle.click();
-  expect(activePreviews()).toHaveLength(drills.filter(d=>d.category==='Memory').length);
+  expect(document.querySelectorAll('.exercise-item .difficulty-label')).toHaveLength(drills.length - 2);
+  expect(document.querySelector('#animatePreviews')).toBeNull();
+  document.querySelector('[data-category=Observation].drill-category-button').click();
+  expect(activePreviews()).toHaveLength(4);
+  expect(document.querySelector('.exercise-item[data-score-key=observation]')).toBeNull();
+  expect(document.querySelector('.exercise-item[data-score-key=svg_shape_drill]')).toBeNull();
+  for (const key of ['observation','svg_shape_drill']) {
+    expect(drills.some(d=>d.scoreKey===key)).toBe(true);
+  }
 });
 test('reduced-motion preference defaults to still posters', async () => {
   jest.resetModules();
   setup(true);
   await import('../drills.js');
   expect(activePreviews()).toHaveLength(0);
-  expect(document.querySelector('#animatePreviews').checked).toBe(false);
+  expect(document.querySelector('#animatePreviews')).toBeNull();
 });
