@@ -36,7 +36,10 @@ test('only active-category thumbnails animate; pause and category change preserv
   expect(activePreviews()).toHaveLength(drills.filter(d=>d.category==='Dexterity').length);
   document.querySelector('[data-category=Memory].drill-category-button').click();
   expect(activePreviews()).toHaveLength(drills.filter(d=>d.category==='Memory').length);
-  expect(document.querySelectorAll('.preview-pending')).toHaveLength(10);
+  expect(document.querySelectorAll('.exercise-item[title="SVG plates pending"]')).toHaveLength(10);
+  expect(document.querySelectorAll('.exercise-item .category-label')).toHaveLength(0);
+  expect(document.querySelectorAll('.exercise-info p:not(.high-score)')).toHaveLength(0);
+  expect(document.querySelectorAll('.exercise-item .difficulty-label')).toHaveLength(drills.length);
   const toggle=document.querySelector('#animatePreviews');
   toggle.click();
   expect(activePreviews()).toHaveLength(0);

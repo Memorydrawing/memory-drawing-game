@@ -15,12 +15,6 @@ const difficultyClassMap = {
   Expert: 'difficulty-expert'
 };
 
-const categoryClassMap = {
-  Dexterity: 'category-dexterity',
-  Observation: 'category-observation',
-  Memory: 'category-memory'
-};
-
 const displayCategoryMap = {
   Memorization: 'Memory'
 };
@@ -60,9 +54,6 @@ function createExerciseItem(drill) {
 
   const tagContainer = document.createElement('div');
   tagContainer.className = 'tag-container';
-  tagContainer.appendChild(
-    createLabelSpan('category-label', displayCategory, categoryClassMap[displayCategory])
-  );
   if (drill.difficulty) {
     tagContainer.appendChild(
       createLabelSpan('difficulty-label', drill.difficulty, difficultyClassMap[drill.difficulty])
@@ -91,16 +82,9 @@ function createExerciseItem(drill) {
 
   const title = document.createElement('h3');
   title.textContent = drill.name;
-  const description = document.createElement('p');
-  description.textContent = drill.description;
-
   info.appendChild(title);
-  info.appendChild(description);
   if (drill.scoreKey?.startsWith('forms_')) {
-    const pending = document.createElement('p');
-    pending.className = 'preview-pending';
-    pending.textContent = 'Illustrative preview · SVG plates pending';
-    info.appendChild(pending);
+    item.title = 'SVG plates pending';
   }
 
   item.appendChild(tagContainer);
